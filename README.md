@@ -13,28 +13,41 @@ time, each one running on a real problem.
 
 ## Projects
 
-1. **Car-business lead pipeline** — Marketplace lead → Google Sheets CRM →
-   follow-up reminders + alerts + error queue. Status: building.
+Built in order — one at a time, depth over stubs. The order comes from a
+deep dive into 13 live n8n / AI-automation listings (Dec 2026): the market
+asks for n8n + REST/webhooks + LLM steps with human approval + error
+handling, and the scarcest named skills are idempotency, structured outputs
+and human-in-the-loop — so every workflow here ships with those.
+
+0. **Self-host n8n (Docker + Postgres)** — the foundation. Nothing else
+   runs in production without it. Status: next.
+1. **Car-business lead pipeline** — Marketplace lead → Postgres (system of
+   record, dedup key) → Google Sheets mirror → follow-up reminders + alerts
+   + error queue; confirmed leads sync to HubSpot (free tier).
 2. **Job-alert & deadline tracker** — Bdjobs watch → new-role alerts,
    deadline reminders, Gmail reply watch.
 3. **AI lead classifier** — LLM step classifies buyer messages, extracts the
    offer, drafts a reply for human approval.
-4. **Doshomik GitHub notifier** — webhook alerts on team activity.
-5. **Showroom outreach tracker** — call results → sheet → auto-tally.
+4. **RAG Q&A workflow** — car knowledge base (FAQs, specs, showrooms) →
+   embeddings → vector store → answers buyer questions with sources.
+5. **Doshomik GitHub notifier** — webhook alerts on team activity.
 6. **Advice-video pipeline** — video → transcript → advice sheet.
-7. **Self-hosting notes** — Docker Compose (n8n + Postgres), backups.
+
+The showroom outreach tracker lives inside project 1 as a reporting
+sub-workflow, not a standalone project.
 
 ## How each workflow ships
 
 - `workflows/<name>.json` — exported n8n workflow
 - `workflows/<name>/README.md` — what it does, architecture, how to run it,
   and the measured result (time saved, leads missed: before vs after)
+- Test checklist per workflow (happy path + 3 failure cases, actually run)
 - `.env.example` — never real credentials
 
 ## Stack
 
-n8n (Docker, self-hosted) · Google Sheets · Gmail · GitHub · JavaScript
-expressions · OpenAI / Claude APIs (LLM steps)
+n8n (Docker, self-hosted) · Postgres · Google Sheets · Gmail · GitHub ·
+HubSpot · JavaScript expressions · OpenAI / Claude APIs (LLM steps)
 
 ## Status
 
