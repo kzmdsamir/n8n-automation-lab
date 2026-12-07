@@ -20,7 +20,7 @@ handling, and the scarcest named skills are idempotency, structured outputs
 and human-in-the-loop — so every workflow here ships with those.
 
 0. **[Self-host n8n (Docker + Postgres)](workflows/p0-self-host-n8n/README.md)** — the foundation. Nothing else
-   runs in production without it. Status: next.
+   runs in production without it. Status: documented — compose file + guide in its folder; live runs on n8n Cloud.
 1. **[Car-business lead pipeline](workflows/p1-car-lead-pipeline/README.md)** — Marketplace lead → Postgres (system of
    record, dedup key) → Google Sheets mirror → follow-up reminders + alerts
    + error queue; confirmed leads sync to HubSpot (free tier).
