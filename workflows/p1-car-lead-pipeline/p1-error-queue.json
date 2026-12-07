@@ -1,0 +1,95 @@
+{
+  "name": "P1 — Error queue (log + alert)",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "8886f824-e93a-4949-a97f-2a58880100b8",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "database",
+        "operation": "executeQuery",
+        "query": "INSERT INTO error_queue (workflow_name, execution_id, error_message, payload) VALUES ($1, $2, $3, $4) RETURNING id",
+        "options": {
+          "queryReplacement": "= {{ $json.workflow?.name || 'unknown' }}, {{ $json.execution?.id || null }}, {{ $json.execution?.error?.message || 'Unknown error' }}, {{ JSON.stringify($json) }}"
+        }
+      },
+      "id": "a577f1d1-8b39-416c-a791-6f904777730e",
+      "name": "Log error in Postgres",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        260,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": null,
+          "name": "Postgres - Supabase"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "YOUR_TELEGRAM_CHAT_ID",
+        "text": "🚨 Workflow error: {{ $('Error Trigger').item.json.workflow?.name || 'unknown' }}\nExecution: {{ $('Error Trigger').item.json.execution?.id || 'n/a' }}\nError: {{ $('Error Trigger').item.json.execution?.error?.message || 'Unknown error' }}\nLogged in error_queue."
+      },
+      "id": "ae317747-b28e-4702-8cbc-c431d230760e",
+      "name": "Alert on Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        520,
+        0
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": null,
+          "name": "Telegram - KZ alerts"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Log error in Postgres",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log error in Postgres": {
+      "main": [
+        [
+          {
+            "node": "Alert on Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alert on Telegram": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {},
+  "pinData": {}
+}

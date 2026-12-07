@@ -1,0 +1,150 @@
+{
+  "name": "P1 — Follow-up reminder (daily 09:00)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 24
+            }
+          ],
+          "hour": 9,
+          "minute": 0,
+          "timezone": "Asia/Dhaka"
+        }
+      },
+      "id": "16bce872-3e06-4548-9117-49272c56d879",
+      "name": "Daily 09:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "database",
+        "operation": "executeQuery",
+        "query": "SELECT id, buyer_name, buyer_phone, car, offer_amount, status, follow_up_due, notes FROM leads WHERE status IN ('new', 'contacted') AND follow_up_due <= now() ORDER BY follow_up_due ASC"
+      },
+      "id": "43c7eec5-02bc-41b2-a1d1-949d93a9ea66",
+      "name": "Due leads",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        260,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": null,
+          "name": "Postgres - Supabase"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "bd5ece5c-7c8c-4819-ab08-6862e9679fe5",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "isNotEmpty",
+                "name": "filter.operator.string.isNotEmpty"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true
+      },
+      "id": "621a090d-7f4e-42a0-a04b-c8acc42c4d59",
+      "name": "Any due?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        520,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "YOUR_TELEGRAM_CHAT_ID",
+        "text": "⏰ Follow-up due\nName: {{ $json.buyer_name }}\nCar: {{ $json.car.charAt(0).toUpperCase() + $json.car.slice(1) }}\nOffer: {{ $json.offer_amount ? '৳' + $json.offer_amount : 'No offer yet' }}\nPhone: {{ $json.buyer_phone }}\nDue: {{ $json.follow_up_due }}"
+      },
+      "id": "5dd4e2c8-74f2-4572-9d0a-abca5716ee54",
+      "name": "Alert on Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        780,
+        0
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": null,
+          "name": "Telegram - KZ alerts"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Daily 09:00": {
+      "main": [
+        [
+          {
+            "node": "Due leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Due leads": {
+      "main": [
+        [
+          {
+            "node": "Any due?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Any due?": {
+      "main": [
+        [
+          {
+            "node": "Alert on Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Alert on Telegram": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {},
+  "pinData": {}
+}

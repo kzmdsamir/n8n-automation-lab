@@ -1,0 +1,239 @@
+{
+  "name": "P1 — Car lead intake (form → Postgres → Sheets → Telegram)",
+  "nodes": [
+    {
+      "parameters": {
+        "authentication": "none",
+        "formTitle": "New car lead — KZ Motors",
+        "formDescription": "Log a buyer lead for the Succeed or Probox. One row per buyer + car.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Buyer name",
+              "fieldName": "buyer_name",
+              "fieldType": "text",
+              "requiredField": true,
+              "placeholder": "e.g. Rahim Uddin"
+            },
+            {
+              "fieldLabel": "Buyer phone",
+              "fieldName": "buyer_phone",
+              "fieldType": "text",
+              "requiredField": true,
+              "placeholder": "e.g. 01884382430"
+            },
+            {
+              "fieldLabel": "Car",
+              "fieldName": "car",
+              "fieldType": "dropdown",
+              "requiredField": true,
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "succeed"
+                  },
+                  {
+                    "option": "probox"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "Offer amount (৳)",
+              "fieldName": "offer_amount",
+              "fieldType": "number",
+              "requiredField": false,
+              "placeholder": "Leave empty if no offer yet"
+            },
+            {
+              "fieldLabel": "Source",
+              "fieldName": "source",
+              "fieldType": "text",
+              "requiredField": false,
+              "placeholder": "e.g. facebook, whatsapp, walk-in",
+              "defaultValue": "form"
+            },
+            {
+              "fieldLabel": "Notes",
+              "fieldName": "notes",
+              "fieldType": "textarea",
+              "requiredField": false,
+              "placeholder": "Anything the buyer said — papers, viewing time, ..."
+            }
+          ]
+        },
+        "responseMode": "onReceived",
+        "options": {
+          "buttonLabel": "Save lead"
+        }
+      },
+      "id": "8834aab0-53f1-46a7-948b-60fe341cba4a",
+      "name": "On form submission",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.8,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Validate + normalise one form submission into a clean lead row.\n// Input: the Form Trigger output ($json). Output: one item with exactly\n// the columns the leads table expects. Throws on invalid input — the\n// error is caught by the error-queue workflow, so a bad submission\n// never silently becomes a row.\nconst input = $input.first().json;\n\nfunction fail(message) {\n  throw new Error(`Invalid lead: ${message}`);\n}\n\n// --- buyer_name: required, trimmed ---\nconst buyer_name = typeof input.buyer_name === 'string' ? input.buyer_name.trim() : '';\nif (!buyer_name) fail('buyer_name is required');\nif (buyer_name.length > 100) fail('buyer_name is too long (max 100 characters)');\n\n// --- buyer_phone: required, normalised to 01XXXXXXXXX ---\n// Accepts 01884382430, +8801884382430, 8801884382430, spaces and dashes.\nlet phone = typeof input.buyer_phone === 'string' ? input.buyer_phone.replace(/[\\s-]/g, '') : '';\nif (phone.startsWith('+880')) phone = '0' + phone.slice(4);\nelse if (phone.startsWith('880')) phone = '0' + phone.slice(3);\nif (!/^01[3-9]\\d{8}$/.test(phone)) fail(`buyer_phone \"${input.buyer_phone}\" is not a valid Bangladeshi mobile number`);\n\n// --- car: must be succeed or probox (case-insensitive) ---\nconst car = typeof input.car === 'string' ? input.car.trim().toLowerCase() : '';\nif (car !== 'succeed' && car !== 'probox') fail(`car must be \"succeed\" or \"probox\", got \"${input.car}\"`);\n\n// --- offer_amount: optional; when given it must be a positive integer ---\nlet offer_amount = null;\nif (input.offer_amount !== undefined && input.offer_amount !== null && input.offer_amount !== '') {\n  const n = Number(input.offer_amount);\n  if (!Number.isInteger(n) || n <= 0) fail(`offer_amount must be a positive whole number of taka, got \"${input.offer_amount}\"`);\n  offer_amount = n;\n}\n\n// --- source + notes: optional text ---\nconst source = typeof input.source === 'string' && input.source.trim() ? input.source.trim().toLowerCase() : 'form';\nconst notes = typeof input.notes === 'string' && input.notes.trim() ? input.notes.trim() : null;\n\n// --- follow_up_due: 24 hours from now ---\nconst follow_up_due = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();\n\nreturn [{\n  json: {\n    buyer_name,\n    buyer_phone: phone,\n    car,\n    offer_amount,\n    source,\n    status: 'new',\n    follow_up_due,\n    notes,\n  },\n}];\n"
+      },
+      "id": "bd220a68-2cc4-4a49-bb30-c68fa816891b",
+      "name": "Validate lead",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        260,
+        0
+      ],
+      "notes": "Why Code: one place for all validation + normalisation (phone format, car value, offer parsing, follow-up due date). A native-node chain would need a Set node plus several IF nodes for the same checks. The rules live here and are covered by the test checklist in the README.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "resource": "database",
+        "operation": "executeQuery",
+        "query": "INSERT INTO leads (buyer_name, buyer_phone, car, offer_amount, source, status, follow_up_due, notes) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) ON CONFLICT (buyer_phone, car) DO UPDATE SET offer_amount = COALESCE(EXCLUDED.offer_amount, leads.offer_amount), notes = COALESCE(EXCLUDED.notes, leads.notes), updated_at = now() RETURNING *",
+        "options": {
+          "queryReplacement": "= {{ $json.buyer_name }}, {{ $json.buyer_phone }}, {{ $json.car }}, {{ $json.offer_amount }}, {{ $json.source }}, {{ $json.status }}, {{ $json.follow_up_due }}, {{ $json.notes }}"
+        }
+      },
+      "id": "b3db9ede-8a61-4f5d-8c29-49b837f68f70",
+      "name": "Save lead in Postgres",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        520,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": null,
+          "name": "Postgres - Supabase"
+        }
+      },
+      "alwaysOutputData": true,
+      "notes": "Upsert on (buyer_phone, car): a repeat submission updates the offer/notes instead of creating a duplicate row. COALESCE keeps the old offer when the new submission has none.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "resource": "sheet",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "",
+          "cachedResultName": "KZ Motors — Car Leads"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "leads"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "6efb4f92-1805-4e1e-8093-d2ae77ece50b",
+      "name": "Mirror to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        780,
+        0
+      ],
+      "credentials": {
+        "googleSheetsOAuth2": {
+          "id": null,
+          "name": "Google Sheets - KZ"
+        }
+      },
+      "disabled": true,
+      "notes": "Disabled until the Google Sheets credential exists — enable it after creating the 'Google Sheets - KZ' credential and picking the sheet. Columns are created automatically from the lead fields on first write (auto-map mode).",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "YOUR_TELEGRAM_CHAT_ID",
+        "text": "🆕 New car lead\nName: {{ $json.buyer_name }}\nCar: {{ $json.car.charAt(0).toUpperCase() + $json.car.slice(1) }}\nOffer: {{ $json.offer_amount ? '৳' + $json.offer_amount : 'No offer yet' }}\nPhone: {{ $json.buyer_phone }}"
+      },
+      "id": "37caa9c6-5810-4608-a5b2-76b406b01232",
+      "name": "Alert on Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1040,
+        0
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": null,
+          "name": "Telegram - KZ alerts"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "Validate lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate lead": {
+      "main": [
+        [
+          {
+            "node": "Save lead in Postgres",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save lead in Postgres": {
+      "main": [
+        [
+          {
+            "node": "Mirror to Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mirror to Google Sheets": {
+      "main": [
+        [
+          {
+            "node": "Alert on Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alert on Telegram": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {},
+  "pinData": {}
+}
