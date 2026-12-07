@@ -30,8 +30,6 @@ and human-in-the-loop — so every workflow here ships with those.
    offer, drafts a reply for human approval.
 4. **RAG Q&A workflow** — car knowledge base (FAQs, specs, showrooms) →
    embeddings → vector store → answers buyer questions with sources.
-5. **Doshomik GitHub notifier** — webhook alerts on team activity.
-6. **Advice-video pipeline** — video → transcript → advice sheet.
 
 The showroom outreach tracker lives inside project 1 as a reporting
 sub-workflow, not a standalone project.
