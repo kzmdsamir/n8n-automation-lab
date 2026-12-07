@@ -115,10 +115,8 @@ the credentials below exist.
   yourself in n8n, it never goes in this repo. SSL: the Supabase host
   requires it; n8n's Postgres credential turns SSL on by default.
 - **Telegram - KZ alerts** (Telegram credential): create a bot with
-  BotFather, paste the bot token. Then open every Telegram node in the
-  three workflows and replace `YOUR_TELEGRAM_CHAT_ID` with your own chat
-  ID (message [@userinfobot](https://t.me/userinfobot) on Telegram — it
-  replies with your ID).
+  BotFather, paste the bot token. The chat ID is already set in all three
+  workflows to kz's Telegram (@kzsamir).
 - **Google Sheets - KZ** (Google Sheets OAuth2 credential): optional, only
   needed to enable the Sheets node. Create a sheet named e.g.
   `KZ Motors — Car Leads` with a tab called `leads`, pick it in the node,

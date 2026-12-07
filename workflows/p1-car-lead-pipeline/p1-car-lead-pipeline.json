@@ -163,7 +163,7 @@
       "parameters": {
         "resource": "message",
         "operation": "sendMessage",
-        "chatId": "YOUR_TELEGRAM_CHAT_ID",
+        "chatId": "7015535126",
         "text": "🆕 New car lead\nName: {{ $json.buyer_name }}\nCar: {{ $json.car.charAt(0).toUpperCase() + $json.car.slice(1) }}\nOffer: {{ $json.offer_amount ? '৳' + $json.offer_amount : 'No offer yet' }}\nPhone: {{ $json.buyer_phone }}"
       },
       "id": "37caa9c6-5810-4608-a5b2-76b406b01232",
