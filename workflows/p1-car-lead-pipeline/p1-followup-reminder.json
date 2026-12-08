@@ -87,7 +87,8 @@
         "chatId": "7015535126",
         "text": "=⏰ Follow-up due\nName: {{ $json.buyer_name }}\nCar: {{ $json.car.charAt(0).toUpperCase() + $json.car.slice(1) }}\nOffer: {{ $json.offer_amount ? '৳' + $json.offer_amount : 'No offer yet' }}\nPhone: {{ $json.buyer_phone }}\nDue: {{ $json.follow_up_due }}",
         "additionalFields": {
-          "appendAttribution": false
+          "appendAttribution": false,
+          "parseMode": "HTML"
         }
       },
       "id": "5dd4e2c8-74f2-4572-9d0a-abca5716ee54",
