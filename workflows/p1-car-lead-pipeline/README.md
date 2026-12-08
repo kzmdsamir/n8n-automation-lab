@@ -1,6 +1,8 @@
 # P1 — Car-business lead pipeline
 
-**Status:** Built — import into n8n Cloud.
+**Status:** Live — running on self-hosted n8n (Render free tier) with
+Supabase Postgres. Database tests pass (insert, dedup, bad-input
+rejection, follow-up lookup) and Telegram alerts deliver.
 
 ## What it is
 

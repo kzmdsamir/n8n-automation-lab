@@ -20,10 +20,12 @@ handling, and the scarcest named skills are idempotency, structured outputs
 and human-in-the-loop — so every workflow here ships with those.
 
 0. **[Self-host n8n (Docker + Postgres)](workflows/p0-self-host-n8n/README.md)** — the foundation. Nothing else
-   runs in production without it. Status: documented — compose file + guide in its folder; live runs on n8n Cloud.
+   runs in production without it. Status: documented — compose file + guide in its folder; the live instance runs on Render (free tier) with Supabase Postgres.
 1. **[Car-business lead pipeline](workflows/p1-car-lead-pipeline/README.md)** — Marketplace lead → Postgres (system of
    record, dedup key) → Google Sheets mirror → follow-up reminders + alerts
-   + error queue; confirmed leads sync to HubSpot (free tier).
+   + error queue; confirmed leads sync to HubSpot (free tier). Status: live —
+   intake, dedup, follow-up and error-queue tests pass, Telegram alerts
+   deliver; Sheets mirror and HubSpot sync are the next steps.
 2. **[Job-alert & deadline tracker](workflows/p2-job-alert-tracker/README.md)** — Bdjobs watch → new-role alerts,
    deadline reminders, Gmail reply watch.
 3. **[AI lead classifier](workflows/p3-ai-lead-classifier/README.md)** — LLM step classifies buyer messages, extracts the
@@ -50,4 +52,4 @@ HubSpot · JavaScript expressions · OpenAI / Claude APIs (LLM steps)
 
 ## Status
 
-Work in progress — one project at a time, depth over stubs.
+P0 documented, P1 live, P2–P4 planned — one project at a time, depth over stubs.

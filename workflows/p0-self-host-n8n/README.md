@@ -10,9 +10,10 @@ A Docker Compose setup running n8n backed by Postgres, with an encryption
 key set, telemetry off, and backups in place. The production home for every
 workflow in this repo.
 
-Live runs currently use **n8n Cloud (free tier)** with the same workflows —
-this file is the self-hosted home for when a VPS is available, and the
-workflows import unchanged on either.
+The live instance runs the official n8n Docker image on **Render
+(free tier)** with **Supabase Postgres** as its database — no card, $0.
+This compose file is the same setup for any Docker host (a VPS, a home
+server), and the workflows import unchanged on either.
 
 ## What it proves
 

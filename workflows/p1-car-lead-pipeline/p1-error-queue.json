@@ -42,7 +42,10 @@
         "resource": "message",
         "operation": "sendMessage",
         "chatId": "7015535126",
-        "text": "🚨 Workflow error: {{ $('Error Trigger').item.json.workflow?.name || 'unknown' }}\nExecution: {{ $('Error Trigger').item.json.execution?.id || 'n/a' }}\nError: {{ $('Error Trigger').item.json.execution?.error?.message || 'Unknown error' }}\nLogged in error_queue."
+        "text": "=🚨 Workflow error: {{ $('Error Trigger').item.json.workflow?.name || 'unknown' }}\nExecution: {{ $('Error Trigger').item.json.execution?.id || 'n/a' }}\nError: {{ $('Error Trigger').item.json.execution?.error?.message || 'Unknown error' }}\nLogged in error_queue.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
       },
       "id": "ae317747-b28e-4702-8cbc-c431d230760e",
       "name": "Alert on Telegram",
